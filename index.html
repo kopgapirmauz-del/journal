@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="UTF-8">
+<title>Science Bulletin</title>
+<script>
+(function(){
+  var s=null; try{s=localStorage.getItem('sb-lang');}catch(e){}
+  var l=s||(navigator.language||'uz').slice(0,2).toLowerCase();
+  if(['uz','ru','en','tr'].indexOf(l)<0) l='uz';
+  location.replace(l+'/index.html');
+})();
+</script>
+<meta http-equiv="refresh" content="0;url=uz/index.html">
+</head><body style="font-family:system-ui;background:#0B1728;color:#D4B77A;display:grid;place-items:center;height:100vh;margin:0">
+<p>Science Bulletin — <a href="uz/index.html" style="color:#D4B77A">uz</a> ·
+<a href="ru/index.html" style="color:#D4B77A">ru</a> ·
+<a href="en/index.html" style="color:#D4B77A">en</a> ·
+<a href="tr/index.html" style="color:#D4B77A">tr</a></p>
+</body></html>
