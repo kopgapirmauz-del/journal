@@ -1,5 +1,5 @@
 /* ============================================================
-   SCIENCE BULLETIN — main.js
+   TURKOLOGIYA ILMIY TADQIQOTLAR MARKAZI — main.js
    ============================================================ */
 (function () {
   'use strict';
@@ -7,11 +7,73 @@
   var $  = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
+  /* ---------- Localised date + Tashkent weather (top bar) ---------- */
+  var LOC = {
+    uz: { locale: 'uz-UZ',
+          days: ['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'],
+          months: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],
+          city: 'Toshkent', fmt: function (d, m, y) { return d + '-' + m + ' ' + y + '-yil'; },
+          wx: ['Ochiq','Asosan ochiq','Bulutli','Tumanli','Yomg‘ir','Jala','Qor','Momaqaldiroq'] },
+    ru: { locale: 'ru-RU',
+          days: ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'],
+          months: ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+          city: 'Ташкент', fmt: function (d, m, y) { return d + ' ' + m + ' ' + y + ' г.'; },
+          wx: ['Ясно','Малооблачно','Облачно','Туман','Дождь','Ливень','Снег','Гроза'] },
+    en: { locale: 'en-GB',
+          days: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+          months: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+          city: 'Tashkent', fmt: function (d, m, y) { return d + ' ' + m + ' ' + y; },
+          wx: ['Clear','Mainly clear','Cloudy','Fog','Rain','Showers','Snow','Thunderstorm'] },
+    tr: { locale: 'tr-TR',
+          days: ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],
+          months: ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],
+          city: 'Taşkent', fmt: function (d, m, y) { return d + ' ' + m + ' ' + y; },
+          wx: ['Açık','Az bulutlu','Bulutlu','Sisli','Yağmurlu','Sağanak','Kar','Gök gürültülü'] }
+  };
+
+  function wxIndex(code) {
+    if (code === 0) return 0;
+    if (code <= 2) return 1;
+    if (code === 3) return 2;
+    if (code <= 48) return 3;
+    if (code <= 67) return 4;
+    if (code <= 82) return 5;
+    if (code <= 86) return 6;
+    return 7;
+  }
+
+  function initTopbar() {
+    var code = (document.documentElement.lang || 'uz').slice(0, 2).toLowerCase();
+    var L = LOC[code] || LOC.uz;
+    var now = new Date();
+
+    var dayEl = $('[data-day]');
+    var dateEl = $('[data-date]');
+    if (dayEl) dayEl.textContent = L.days[now.getDay()];
+    if (dateEl) dateEl.textContent = L.fmt(now.getDate(), L.months[now.getMonth()], now.getFullYear());
+
+    var wxEl = $('[data-weather]');
+    if (!wxEl || !window.fetch) { if (wxEl) wxEl.textContent = L.city; return; }
+    wxEl.textContent = L.city;
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=41.3111&longitude=69.2797' +
+          '&current=temperature_2m,weather_code&timezone=Asia%2FTashkent')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) {
+        var c = d && d.current;
+        if (!c) return;
+        var t = Math.round(c.temperature_2m);
+        wxEl.textContent = L.city + ' ' + (t > 0 ? '+' : '') + t + '°C · ' + L.wx[wxIndex(c.weather_code)];
+      })
+      .catch(function () { /* offline — the city name stays */ });
+  }
+
   /* Must match the burger breakpoint in style.css */
   var NAV_BP = 1400;
   var isMobileNav = function () { return window.innerWidth <= NAV_BP; };
 
   document.addEventListener('DOMContentLoaded', function () {
+
+    initTopbar();
 
     /* ---------- Sticky header shadow ---------- */
     var head = $('.site-head');
@@ -67,6 +129,12 @@
     /* ---------- LANGUAGE SWITCH ---------- */
     var lang = $('.lang');
     if (lang) {
+      /* Keep the reader on the same page when they change language */
+      var file = (location.pathname.split('/').pop() || 'index.html');
+      $$('.lang-menu a', lang).forEach(function (a) {
+        var code = a.getAttribute('data-lang');
+        if (code) a.setAttribute('href', '../' + code + '/' + file);
+      });
       $('.lang-btn', lang).addEventListener('click', function (e) {
         e.stopPropagation(); lang.classList.toggle('open');
       });
