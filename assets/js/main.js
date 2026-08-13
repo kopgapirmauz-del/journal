@@ -71,9 +71,93 @@
   var NAV_BP = 1400;
   var isMobileNav = function () { return window.innerWidth <= NAV_BP; };
 
+  /* ---------- Hero slideshow (cross-fade + slow Ken Burns) ---------- */
+  function initHero() {
+    var hero = $('[data-hero]');
+    if (!hero) return;
+    var slides = $$('.hero-slide', hero);
+    var dots   = $$('.hdot', hero);
+    var capBox = $('.hero-cap', hero);
+    var capNum = $('.hc-n', hero);
+    var capTxt = $('.hc-t', hero);
+    if (slides.length < 2) return;
+
+    var DUR = 6000;
+    hero.style.setProperty('--hero-dur', (DUR / 1000) + 's');
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var i = 0, timer = null;
+
+    /* Decode the next image ahead of time so the cross-fade never stutters. */
+    function preload(n) {
+      var bg = slides[n].style.backgroundImage;
+      var url = bg.slice(bg.indexOf('(') + 1, bg.lastIndexOf(')')).replace(/['"]/g, '');
+      if (url) new Image().src = url;
+    }
+    preload(1);
+
+    function show(n) {
+      if (n === i) return;
+      slides[i].classList.remove('on');
+      dots[i].classList.remove('on');
+      i = n;
+      slides[i].classList.add('on');
+
+      /* Restart the progress bar animation from zero. */
+      var bar = $('i', dots[i]);
+      if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+      dots[i].classList.add('on');
+
+      capBox.classList.add('swap');
+      setTimeout(function () {
+        capNum.textContent = ('0' + (i + 1)).slice(-2);
+        capTxt.textContent = slides[i].getAttribute('data-cap') || '';
+        capBox.classList.remove('swap');
+      }, 260);
+
+      preload((i + 1) % slides.length);
+    }
+
+    function next() { show((i + 1) % slides.length); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function start() { if (calm) return; stop(); timer = setInterval(next, DUR); }
+
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { show(+d.getAttribute('data-i')); start(); });
+    });
+
+    /* Let a reader linger on a slide. */
+    hero.addEventListener('mouseenter', stop);
+    hero.addEventListener('mouseleave', start);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stop(); else start();
+    });
+
+    /* Horizontal swipe on touch — vertical drags stay scrolls. */
+    var x0 = null, y0 = null;
+    hero.addEventListener('touchstart', function (e) {
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; stop();
+    }, { passive: true });
+    hero.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      var dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        show(dx < 0 ? (i + 1) % slides.length : (i - 1 + slides.length) % slides.length);
+      }
+      x0 = y0 = null;
+      start();
+    }, { passive: true });
+
+    /* Kick the first progress bar off, then run. */
+    var first = $('i', dots[0]);
+    if (first && !calm) { first.style.animation = 'none'; void first.offsetWidth; first.style.animation = ''; }
+    start();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
 
     initTopbar();
+    initHero();
 
     /* ---------- Sticky header shadow ---------- */
     var head = $('.site-head');
