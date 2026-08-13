@@ -1,6 +1,6 @@
 /* ============================================================
    TURKOLOGIYA ILMIY TADQIQOTLAR MARKAZI
-   Oriental universiteti huzuridagi — Design System
+   Turkiy tillar va madaniy meros tadqiqotlari — Design System
    Brand colour is taken straight from the centre's emblem (#119AC6)
    ============================================================ */
 
@@ -959,3 +959,4 @@ body.nav-open .burger span:nth-child(3){transform:translateY(-5.6px) rotate(-45d
 .side-box .side-fact{display:flex;justify-content:space-between;gap:14px;padding:11px 0;font-size:.85rem;color:var(--ink-2)}
 .side-box .side-fact b{font-weight:500;color:var(--muted)}
 .egrid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.brand-sub{font-size:.55rem;letter-spacing:.13em;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
